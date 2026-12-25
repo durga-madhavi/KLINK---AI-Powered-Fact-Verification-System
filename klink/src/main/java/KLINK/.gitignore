@@ -1,0 +1,12 @@
+# Java build files
+**/target/
+
+# IDE files
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Local database credentials
+klink/src/main/resources/application.properties

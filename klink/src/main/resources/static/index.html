@@ -1,0 +1,1812 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KLINK | Real-Time Fact Verification</title>
+
+<!-- OCR Library: extracts text from uploaded screenshots -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+    font-family: Arial, sans-serif;
+    background: #061326;
+    color: #edf5ff;
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: .3s;
+}
+
+body::before, body::after {
+    content: "";
+    position: fixed;
+    width: 450px;
+    height: 450px;
+    filter: blur(150px);
+    opacity: .22;
+    pointer-events: none;
+    z-index: -1;
+}
+
+body::before {
+    background: #008dca;
+    left: -150px;
+    top: 150px;
+}
+
+body::after {
+    background: #873bd2;
+    right: -150px;
+    bottom: 0;
+}
+
+/* NAVBAR */
+
+.navbar {
+    height: 75px;
+    padding: 0 8%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(5,18,36,.96);
+    border-bottom: 1px solid rgba(100,220,255,.2);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    backdrop-filter: blur(15px);
+}
+
+.logo {
+    color: #75eaff;
+    font-size: 28px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-decoration: none;
+    text-shadow: 0 0 15px #00cfff;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+}
+
+.nav-links a {
+    color: #dceaff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.nav-links a:hover { color: #65eaff; }
+
+.theme-btn {
+    padding: 10px 17px;
+    border: 1px solid #62cfff;
+    border-radius: 25px;
+    background: linear-gradient(110deg,#12638d,#4554b9);
+    color: white;
+    cursor: pointer;
+}
+
+/* HERO */
+
+.hero {
+    text-align: center;
+    padding: 65px 15px 38px;
+}
+
+.tagline {
+    display: inline-block;
+    padding: 8px 16px;
+    border: 1px solid rgba(92,219,255,.3);
+    border-radius: 30px;
+    color: #8deaff;
+    background: rgba(0,171,220,.1);
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+}
+
+.hero h1 {
+    font-size: clamp(40px,6vw,65px);
+    line-height: 1.12;
+    font-weight: 900;
+    background: linear-gradient(100deg,#61eaff,#b4d7ff,#e89bff);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.hero p {
+    color: #d2deed;
+    font-size: 14px;
+    margin-top: 17px;
+    line-height: 1.7;
+}
+
+/* MAIN CARD */
+
+.main-card {
+    width: min(92%,720px);
+    margin: 0 auto 85px;
+    padding: 28px;
+    border-radius: 22px;
+    border: 1px solid rgba(91,207,255,.38);
+    background: rgba(15,37,62,.88);
+    box-shadow: 0 15px 60px rgba(0,0,0,.25),
+                0 0 30px rgba(0,166,255,.08);
+    backdrop-filter: blur(18px);
+}
+
+.input-label {
+    display: block;
+    margin-bottom: 15px;
+    color: #9edbf2;
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+}
+
+/* INPUT TABS */
+
+.input-tabs {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.tab-btn {
+    padding: 13px 8px;
+    border: 1px solid rgba(125,201,235,.3);
+    border-radius: 10px;
+    background: rgba(82,126,157,.15);
+    color: #b9d5e8;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.tab-btn:hover, .tab-btn.active {
+    background: linear-gradient(110deg,#12638d,#4554b9);
+    border-color: #65eaff;
+    color: white;
+}
+
+/* INPUT PANELS */
+
+.input-panel { display: none; }
+.input-panel.active { display: block; }
+
+#newsInput, #urlInput {
+    display: block;
+    width: 100%;
+    padding: 18px;
+    border-radius: 13px;
+    border: 1px solid rgba(125,201,235,.4);
+    outline: none;
+    background: rgba(82,126,157,.28);
+    color: white;
+    font-family: Arial,sans-serif;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+#newsInput {
+    height: 145px;
+    resize: vertical;
+}
+
+#urlInput {
+    height: 53px;
+}
+
+#newsInput:focus, #urlInput:focus {
+    border-color: #6beaff;
+    box-shadow: 0 0 17px rgba(69,213,255,.18);
+}
+
+#newsInput::placeholder, #urlInput::placeholder {
+    color: #c3d5e5;
+}
+
+.input-meta {
+    display: flex;
+    justify-content: space-between;
+    margin: 10px 3px 15px;
+    gap: 10px;
+    color: #9aafc2;
+    font-size: 11px;
+}
+
+/* SCREENSHOT UPLOAD */
+
+.upload-box {
+    min-height: 190px;
+    border: 2px dashed rgba(104,218,255,.55);
+    border-radius: 14px;
+    padding: 25px;
+    text-align: center;
+    background: rgba(82,126,157,.13);
+    cursor: pointer;
+    transition: .3s;
+}
+
+.upload-box:hover {
+    border-color: #70eaff;
+    background: rgba(82,126,157,.25);
+}
+
+.upload-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+}
+
+.upload-box h3 {
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+
+.upload-box p {
+    color: #aabed0;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+.upload-box strong { color: #70eaff; }
+
+#imageInput { display: none; }
+
+#imagePreview {
+    display: none;
+    width: 100%;
+    max-height: 300px;
+    object-fit: contain;
+    margin-top: 18px;
+    border-radius: 12px;
+    border: 1px solid rgba(125,201,235,.3);
+}
+
+.remove-image-btn {
+    display: none;
+    margin: 12px auto 0;
+    padding: 8px 15px;
+    border: 1px solid #ff758b;
+    border-radius: 8px;
+    background: transparent;
+    color: #ff9aaa;
+    cursor: pointer;
+}
+
+.ocr-status {
+    display: none;
+    margin-top: 13px;
+    padding: 12px;
+    border-radius: 8px;
+    background: rgba(60,140,180,.15);
+    color: #9deaff;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+/* BUTTONS */
+
+.verify-btn {
+    width: 100%;
+    height: 55px;
+    margin-top: 20px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(100deg,#b0fff1,#c5d6ff,#e994f5);
+    color: #102039;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: .3s;
+}
+
+.verify-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 25px rgba(124,228,255,.4);
+}
+
+.verify-btn:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.clear-btn {
+    display: block;
+    margin: 12px auto 0;
+    padding: 8px 18px;
+    border: 1px solid rgba(119,205,235,.3);
+    border-radius: 7px;
+    background: transparent;
+    color: #b8d3e5;
+    cursor: pointer;
+}
+
+/* SCORE CARD */
+
+.score-card {
+    margin-top: 28px;
+    padding: 27px 22px;
+    border: 2px solid #a7fa79;
+    border-radius: 16px;
+    text-align: center;
+    background: rgba(3,19,35,.85);
+}
+
+.score-heading {
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+.score-number {
+    margin: 13px 0;
+    font-size: 68px;
+    font-weight: 900;
+    color: #a5ff87;
+    text-shadow: 0 0 15px #63ff6a;
+}
+
+.result-status {
+    color: #c9d9e8;
+    font-size: 12px;
+    font-weight: bold;
+    line-height: 1.6;
+}
+
+.score-track {
+    width: 100%;
+    height: 9px;
+    margin: 23px 0;
+    background: #273a4d;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+#scoreBar {
+    width: 0;
+    height: 100%;
+    border-radius: 20px;
+    transition: width .6s;
+}
+
+.report {
+    padding-top: 20px;
+    border-top: 1px solid rgba(140,194,219,.2);
+    text-align: left;
+}
+
+.report h3 {
+    color: #7deaff;
+    font-size: 16px;
+    margin-bottom: 12px;
+}
+
+#resultMessage {
+    color: #c6d8e7;
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.report-divider {
+    height: 1px;
+    margin: 18px 0;
+    background: rgba(140,194,219,.15);
+}
+
+.report h4 {
+    margin-bottom: 10px;
+    color: #a8ff9b;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+#reasonList {
+    padding-left: 20px;
+    color: #c5d6e5;
+    font-size: 12px;
+    line-height: 1.9;
+}
+
+.disclaimer {
+    margin-top: 20px;
+    color: #91a9bc;
+    font-size: 10px;
+    line-height: 1.7;
+    text-align: left;
+}
+
+.speak-btn {
+    margin-top: 15px;
+    padding: 10px 16px;
+    border: 1px solid #51c9e9;
+    border-radius: 25px;
+    background: transparent;
+    color: #85eaff;
+    cursor: pointer;
+}
+
+/* FEATURES */
+
+.content-section {
+    width: min(90%,1050px);
+    margin: 0 auto 85px;
+    scroll-margin-top: 100px;
+}
+
+.section-heading {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.section-heading span {
+    color: #70e8ff;
+    font-size: 10px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+.section-heading h2 {
+    margin: 12px 0;
+    font-size: 28px;
+}
+
+.section-heading p {
+    color: #aabed0;
+    font-size: 13px;
+}
+
+.features-grid {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: 18px;
+}
+
+.feature-card {
+    padding: 25px 16px;
+    text-align: center;
+    background: rgba(17,43,70,.7);
+    border: 1px solid rgba(90,200,245,.25);
+    border-radius: 14px;
+    transition: .3s;
+}
+
+.feature-card:hover {
+    transform: translateY(-5px);
+    border-color: #68e9ff;
+}
+
+.feature-icon {
+    font-size: 30px;
+    color: #74eaff;
+    margin-bottom: 15px;
+}
+
+.feature-card h3 {
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.feature-card p {
+    color: #aabfd0;
+    font-size: 11px;
+    line-height: 1.7;
+}
+
+/* HISTORY */
+
+.history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+}
+
+.history-header .section-heading { text-align: left; }
+
+.clear-history-btn {
+    padding: 10px 15px;
+    border: 1px solid #e87588;
+    background: transparent;
+    color: #ff9aaa;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+#historyList {
+    display: grid;
+    gap: 12px;
+}
+
+.empty-history {
+    padding: 25px;
+    text-align: center;
+    color: #9bb0c3;
+    border: 1px dashed #50677d;
+    border-radius: 12px;
+    font-size: 12px;
+}
+
+.history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 17px;
+    border: 1px solid rgba(90,200,245,.25);
+    border-radius: 12px;
+    background: rgba(17,43,70,.7);
+}
+
+.history-item p {
+    color: #d8e8f6;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.history-item small {
+    display: block;
+    margin-top: 5px;
+    color: #91a9bc;
+    font-size: 10px;
+}
+
+.history-score {
+    color: #a5ff87;
+    font-size: 18px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+/* FOOTER */
+
+footer {
+    padding: 38px 15px;
+    text-align: center;
+    background: rgba(2,12,27,.8);
+    border-top: 1px solid rgba(80,190,255,.2);
+}
+
+.footer-logo {
+    color: #6deaff;
+    font-size: 23px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+footer p {
+    color: #a7bed0;
+    font-size: 12px;
+    margin: 12px 0;
+}
+
+footer small {
+    color: #788da1;
+    font-size: 10px;
+}
+
+/* LIGHT THEME */
+
+body.light {
+    background: #eaf3fc;
+    color: #17304b;
+}
+
+body.light .navbar { background: #f0f8ff; }
+
+body.light .navbar a:not(.logo) { color: #234762; }
+
+body.light .hero p { color: #45647e; }
+
+body.light .main-card {
+    background: #e0eef9;
+    border-color: #91bad5;
+}
+
+body.light #newsInput,
+body.light #urlInput {
+    background: #f7fbff;
+    color: #17304b;
+}
+
+body.light #newsInput::placeholder,
+body.light #urlInput::placeholder {
+    color: #657d92;
+}
+
+body.light .upload-box { background: #dcebf7; }
+
+body.light .upload-box p { color: #45647e; }
+
+body.light .tab-btn {
+    color: #34546e;
+    background: #d6e8f5;
+}
+
+body.light .tab-btn.active { color: white; }
+
+body.light .score-card {
+    background: #e1f3eb;
+    border-color: #64b67e;
+}
+
+body.light .score-heading,
+body.light .result-status,
+body.light #resultMessage,
+body.light #reasonList { color: #284a5e; }
+
+body.light .feature-card,
+body.light .history-item { background: #dcebf7; }
+
+body.light .feature-card h3,
+body.light .history-item p { color: #183b54; }
+
+body.light .feature-card p,
+body.light .history-item small { color: #4a6479; }
+
+body.light .empty-history { color: #45647e; }
+
+body.light footer { background: #dcebf6; }
+
+/* RESPONSIVE */
+
+@media(max-width:750px) {
+    .navbar { padding: 0 4%; }
+    .nav-links { gap: 13px; }
+    .nav-links a { font-size: 11px; }
+    .features-grid { grid-template-columns: repeat(2,1fr); }
+}
+
+@media(max-width:480px) {
+    .navbar {
+        height: auto;
+        padding: 12px;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .nav-links {
+        width: 100%;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .hero { padding-top: 45px; }
+    .hero h1 { font-size: 37px; }
+    .hero p { font-size: 11px; }
+
+    .main-card {
+        width: 94%;
+        padding: 16px;
+    }
+
+    .input-tabs { gap: 5px; }
+
+    .tab-btn {
+        font-size: 10px;
+        padding: 11px 3px;
+    }
+
+    .score-number { font-size: 55px; }
+
+    .section-heading h2 { font-size: 22px; }
+
+    .history-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header class="navbar">
+    <a href="#home" class="logo">KLINK</a>
+
+    <nav class="nav-links">
+        <a href="#home">Home</a>
+        <a href="#features">Features</a>
+        <a href="#history">History</a>
+        <button id="themeBtn" class="theme-btn">☀ Light</button>
+    </nav>
+</header>
+
+<main id="home">
+
+<section class="hero">
+    <div class="tagline">SMART FACT VERIFICATION</div>
+
+    <h1>VERIFY TRUTH<br>IN REAL TIME</h1>
+
+    <p>
+        AI-Powered Fact Verification System |
+        Combating Misinformation
+    </p>
+</section>
+
+<!-- MULTI FORMAT INPUT -->
+
+<section class="main-card">
+
+    <label class="input-label">
+        CHOOSE YOUR INPUT FORMAT
+    </label>
+
+    <div class="input-tabs">
+
+        <button class="tab-btn active" data-tab="textPanel">
+            📝 Raw Text
+        </button>
+
+        <button class="tab-btn" data-tab="urlPanel">
+            🔗 Article URL
+        </button>
+
+        <button class="tab-btn" data-tab="imagePanel">
+            📷 Screenshot
+        </button>
+
+    </div>
+
+    <!-- TEXT INPUT -->
+
+    <div class="input-panel active" id="textPanel">
+
+        <label class="input-label" for="newsInput">
+            PASTE NEWS OR STATEMENT
+        </label>
+
+        <textarea
+            id="newsInput"
+            maxlength="5000"
+            placeholder="Enter any statement, claim, or news to verify its authenticity..."
+        ></textarea>
+
+        <div class="input-meta">
+            <span>Paste your news or claim here</span>
+            <span id="charCount">0 / 5000</span>
+        </div>
+
+    </div>
+
+    <!-- URL INPUT -->
+
+    <div class="input-panel" id="urlPanel">
+
+        <label class="input-label" for="urlInput">
+            ENTER NEWS ARTICLE URL
+        </label>
+
+        <input
+            type="url"
+            id="urlInput"
+            placeholder="https://example.com/news-article"
+        >
+
+        <div class="input-meta">
+            <span>Paste the link to a news article</span>
+            <span>HTTPS recommended</span>
+        </div>
+
+        <p style="font-size:11px;color:#9aafc2;line-height:1.7;">
+            Note: This prototype checks the submitted link's
+            format and domain. It does not download or verify
+            the complete article.
+        </p>
+
+    </div>
+
+    <!-- IMAGE INPUT -->
+
+    <div class="input-panel" id="imagePanel">
+
+        <label class="input-label">
+            UPLOAD SOCIAL MEDIA SCREENSHOT
+        </label>
+
+        <label class="upload-box" for="imageInput">
+
+            <div class="upload-icon">📤</div>
+
+            <h3>Upload Your Screenshot</h3>
+
+            <p>
+                Drag and drop is not required.
+                <br>
+                <strong>Click here to choose an image</strong>
+            </p>
+
+            <p>PNG, JPG, JPEG or WEBP | Maximum 5 MB</p>
+
+        </label>
+
+        <input
+            type="file"
+            id="imageInput"
+            accept="image/png,image/jpeg,image/webp"
+        >
+
+        <img id="imagePreview" alt="Uploaded screenshot preview">
+
+        <button id="removeImageBtn" class="remove-image-btn">
+            ✕ Remove Screenshot
+        </button>
+
+        <div id="ocrStatus" class="ocr-status" aria-live="polite"></div>
+
+    </div>
+
+    <button id="verifyBtn" class="verify-btn">
+        ✦ VERIFY NEWS →
+    </button>
+
+    <button id="clearBtn" class="clear-btn">
+        Clear Input
+    </button>
+
+    <!-- RESULT -->
+
+    <div class="score-card">
+
+        <div class="score-heading">FACT SCORE</div>
+
+        <div id="score" class="score-number">--%</div>
+
+        <div id="resultStatus" class="result-status">
+            Waiting for verification
+        </div>
+
+        <div class="score-track">
+            <div id="scoreBar"></div>
+        </div>
+
+        <div class="report">
+
+            <h3>Verification Report</h3>
+
+            <p id="resultMessage">
+                Submit text, a URL or a screenshot above and click Verify News.
+            </p>
+
+            <div class="report-divider"></div>
+
+            <h4>DETECTED WARNING SIGNS</h4>
+
+            <ul id="reasonList">
+                <li>No analysis performed yet.</li>
+            </ul>
+
+        </div>
+
+        <div class="disclaimer">
+            Note: This prototype uses predefined text patterns
+            and basic URL checks. OCR extracts screenshot text
+            but does not establish whether a claim is true.
+            The score is an indicator, not proof of authenticity.
+            Always verify important news using reliable sources.
+        </div>
+
+        <button id="speakBtn" class="speak-btn">
+            🔊 Read Result
+        </button>
+
+    </div>
+
+</section>
+
+<!-- FEATURES -->
+
+<section id="features" class="content-section">
+
+    <div class="section-heading">
+        <span>WHAT WE OFFER</span>
+        <h2>Powerful Verification Features</h2>
+        <p>Explore the tools available in KLINK.</p>
+    </div>
+
+    <div class="features-grid">
+
+        <div class="feature-card">
+            <div class="feature-icon">⌕</div>
+            <h3>News Analysis</h3>
+            <p>Examine submitted news for suspicious text patterns.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">◉</div>
+            <h3>Fact Score</h3>
+            <p>View a score based on the warning signs detected.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">⬡</div>
+            <h3>Risk Detection</h3>
+            <p>Identify possible misleading or suspicious statements.</p>
+        </div>
+
+        <div class="feature-card">
+            <div class="feature-icon">▤</div>
+            <h3>Multi-Format Input</h3>
+            <p>Submit text, article links and social media screenshots.</p>
+        </div>
+
+    </div>
+</section>
+
+<!-- HISTORY -->
+
+<section id="history" class="content-section">
+
+    <div class="history-header">
+
+        <div class="section-heading">
+            <span>YOUR ACTIVITY</span>
+            <h2>Verification History</h2>
+        </div>
+
+        <button id="clearHistoryBtn" class="clear-history-btn">
+            Clear History
+        </button>
+
+    </div>
+
+    <div id="historyList">
+        <div class="empty-history">
+            Your verification history will appear here.
+        </div>
+    </div>
+
+</section>
+
+</main>
+
+<footer>
+    <div class="footer-logo">KLINK</div>
+    <p>Think Smart. Verify Before You Share.</p>
+    <small>© 2026 KLINK | Fact Verification System</small>
+</footer>
+
+<script>
+"use strict";
+
+document.addEventListener("DOMContentLoaded", function() {
+
+    // ==================================
+    // GET HTML ELEMENTS
+    // ==================================
+
+    const input = document.getElementById("newsInput");
+    const urlInput = document.getElementById("urlInput");
+    const imageInput = document.getElementById("imageInput");
+
+    const imagePreview = document.getElementById("imagePreview");
+    const removeImageBtn = document.getElementById("removeImageBtn");
+    const ocrStatus = document.getElementById("ocrStatus");
+
+    const verifyBtn = document.getElementById("verifyBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const themeBtn = document.getElementById("themeBtn");
+
+    const score = document.getElementById("score");
+    const scoreBar = document.getElementById("scoreBar");
+    const resultStatus = document.getElementById("resultStatus");
+    const resultMessage = document.getElementById("resultMessage");
+    const reasonList = document.getElementById("reasonList");
+
+    const historyList = document.getElementById("historyList");
+
+    let activeTab = "textPanel";
+    let selectedImage = null;
+    let extractedText = "";
+
+    // ==================================
+    // 1. INPUT FORMAT SWITCHING
+    // ==================================
+
+    const tabButtons = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".input-panel");
+
+    tabButtons.forEach(function(button) {
+
+        button.addEventListener("click", function() {
+
+            activeTab = button.dataset.tab;
+
+            tabButtons.forEach(function(tab) {
+                tab.classList.remove("active");
+            });
+
+            panels.forEach(function(panel) {
+                panel.classList.remove("active");
+            });
+
+            button.classList.add("active");
+
+            document.getElementById(activeTab)
+                .classList.add("active");
+
+            ocrStatus.style.display = "none";
+
+        });
+
+    });
+
+    // ==================================
+    // 2. CHARACTER COUNTER
+    // ==================================
+
+    input.addEventListener("input", function() {
+
+        document.getElementById("charCount").textContent =
+            input.value.length + " / 5000";
+
+    });
+
+    // ==================================
+    // 3. IMAGE UPLOAD AND PREVIEW
+    // ==================================
+
+    imageInput.addEventListener("change", function() {
+
+        const file = imageInput.files[0];
+
+        if (!file) return;
+
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+            alert("Please upload a JPG, PNG or WEBP image.");
+            imageInput.value = "";
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            alert("Image size must be less than 5 MB.");
+            imageInput.value = "";
+            return;
+        }
+
+        selectedImage = file;
+        extractedText = "";
+
+        const reader = new FileReader();
+
+        reader.onload = function(event) {
+
+            imagePreview.src = event.target.result;
+            imagePreview.style.display = "block";
+
+            removeImageBtn.style.display = "block";
+
+            ocrStatus.style.display = "block";
+            ocrStatus.textContent =
+                "✓ Screenshot uploaded successfully. Click Verify News to extract text.";
+
+        };
+
+        reader.onerror = function() {
+            alert("Unable to preview this image.");
+        };
+
+        reader.readAsDataURL(file);
+
+    });
+
+    // ==================================
+    // 4. REMOVE IMAGE
+    // ==================================
+
+    removeImageBtn.addEventListener("click", function() {
+
+        imageInput.value = "";
+        imagePreview.src = "";
+        imagePreview.style.display = "none";
+
+        removeImageBtn.style.display = "none";
+
+        selectedImage = null;
+        extractedText = "";
+
+        ocrStatus.style.display = "none";
+
+    });
+
+    // ==================================
+    // 5. OCR TEXT EXTRACTION
+    // ==================================
+
+    async function extractTextFromImage(file) {
+
+        if (!window.Tesseract) {
+            throw new Error(
+                "OCR library could not load. Check your internet connection."
+            );
+        }
+
+        ocrStatus.style.display = "block";
+        ocrStatus.textContent =
+            "⏳ Reading screenshot... Please wait.";
+
+        const result = await Tesseract.recognize(
+            file,
+            "eng",
+            {
+                logger: function(message) {
+
+                    if (message.status === "recognizing text") {
+
+                        const percent = Math.round(
+                            message.progress * 100
+                        );
+
+                        ocrStatus.textContent =
+                            "⏳ Extracting text: " + percent + "%";
+
+                    }
+
+                }
+            }
+        );
+
+        return result.data.text.trim();
+
+    }
+
+    // ==================================
+    // 6. THEME SWITCHING
+    // ==================================
+
+    function updateTheme() {
+
+        themeBtn.textContent =
+            document.body.classList.contains("light")
+            ? "☾ Dark"
+            : "☀ Light";
+
+    }
+
+    try {
+
+        if (localStorage.getItem("klinkTheme") === "light") {
+            document.body.classList.add("light");
+        }
+
+    } catch(error) {
+        console.warn("Theme storage unavailable.");
+    }
+
+    updateTheme();
+
+    themeBtn.addEventListener("click", function() {
+
+        document.body.classList.toggle("light");
+
+        const theme =
+            document.body.classList.contains("light")
+            ? "light"
+            : "dark";
+
+        try {
+            localStorage.setItem("klinkTheme", theme);
+        } catch(error) {
+            console.warn("Could not save theme.");
+        }
+
+        updateTheme();
+
+    });
+
+    // ==================================
+    // 7. WARNING PATTERNS
+    // ==================================
+
+    const patterns = [
+
+        ["earn money",25,"Promises easy money."],
+        ["without work",25,"Promises earning without work."],
+        ["click here",20,"Uses a suspicious call to action."],
+        ["urgent",12,"Uses urgency to pressure readers."],
+        ["free",10,"Contains an offer that needs checking."],
+        ["no experience",15,"Contains a job-related claim needing verification."],
+        ["win",10,"Contains an unverified winning claim."],
+        ["limited offer",15,"Uses a limited-time offer."],
+        ["guaranteed",15,"Makes a guarantee without supporting evidence."],
+        ["all countries",25,"Makes a broad geographical claim."],
+        ["worldwide",15,"Makes a worldwide claim."],
+        ["everyone",12,"Makes an absolute statement about everyone."],
+        ["forever",15,"Makes a permanent or absolute claim."],
+        ["cancelled all exams",35,"Makes a major exam cancellation claim."],
+        ["no visas",35,"Makes a major visa policy claim."],
+        ["no exams",25,"Makes a broad exam-related claim."],
+        ["immediately",10,"Uses an immediate-action claim."],
+        ["100% guaranteed",20,"Uses an absolute guarantee."],
+        ["share immediately",15,"Pressures readers to share information."],
+        ["breaking news",8,"Uses breaking-news wording that needs source checking."],
+        ["secret",10,"Uses secrecy to attract attention."],
+        ["government announced",10,"Contains a government announcement claim needing confirmation."]
+
+    ];
+
+    // ==================================
+    // 8. URL VALIDATION
+    // ==================================
+
+    function validateURL(value) {
+
+        try {
+
+            const url = new URL(value);
+
+            if (!["http:","https:"].includes(url.protocol)) {
+                return false;
+            }
+
+            if (!url.hostname.includes(".")) {
+                return false;
+            }
+
+            if (url.username || url.password) {
+                return false;
+            }
+
+            return true;
+
+        } catch(error) {
+
+            return false;
+
+        }
+
+    }
+
+    function checkSuspiciousURL(value) {
+
+        const url = new URL(value);
+        const domain = url.hostname.toLowerCase();
+
+        const suspiciousExtensions = [
+            ".xyz",
+            ".top",
+            ".click",
+            ".loan"
+        ];
+
+        const suspiciousExtension = suspiciousExtensions.some(
+            function(extension) {
+                return domain.endsWith(extension);
+            }
+        );
+
+        const knownDomains = [
+            "youtube.com",
+            "instagram.com",
+            "facebook.com",
+            "linkedin.com"
+        ];
+
+        const impersonation = knownDomains.some(function(site) {
+
+            return domain.includes(site) &&
+                domain !== site &&
+                !domain.endsWith("." + site);
+
+        });
+
+        return suspiciousExtension || impersonation;
+
+    }
+
+    // ==================================
+    // 9. ANALYZE CONTENT
+    // ==================================
+
+    function analyzeContent(originalText, sourceType) {
+
+        const text = originalText.toLowerCase();
+
+        let risk = 0;
+        const reasons = [];
+
+        patterns.forEach(function(item) {
+
+            if (text.includes(item[0])) {
+
+                risk += item[1];
+                reasons.push(item[2]);
+
+            }
+
+        });
+
+        if (sourceType === "URL") {
+
+            try {
+
+                if (checkSuspiciousURL(originalText)) {
+
+                    risk += 45;
+
+                    reasons.push(
+                        "The URL contains a domain pattern that needs extra checking."
+                    );
+
+                }
+
+            } catch(error) {
+                // URL validation happens before this function.
+            }
+
+        }
+
+        risk = Math.min(risk,100);
+
+        const factScore = 100 - risk;
+
+        let status;
+        let message;
+        let color;
+
+        if (risk >= 40) {
+
+            status = "⚠ HIGH RISK - VERIFY BEFORE SHARING";
+
+            message =
+                "Several warning patterns were detected. " +
+                "Check the original source before sharing this content.";
+
+            color = "#ff526d";
+
+        } else if (risk >= 20) {
+
+            status = "⚠ MODERATE RISK - NEEDS REVIEW";
+
+            message =
+                "Some warning patterns were detected. " +
+                "Review the source and supporting evidence.";
+
+            color = "#ffbd55";
+
+        } else {
+
+            status = "✓ LOW DETECTED RISK";
+
+            message =
+                "Few configured warning patterns were detected. " +
+                "This does not prove that the news is genuine.";
+
+            color = "#9bff8b";
+
+        }
+
+        // Display score
+
+        score.textContent = factScore + "%";
+        score.style.color = color;
+        score.style.textShadow = "0 0 15px " + color;
+
+        scoreBar.style.width = factScore + "%";
+        scoreBar.style.background = color;
+
+        resultStatus.textContent = status;
+        resultStatus.style.color = color;
+
+        resultMessage.textContent = message;
+
+        // Display warning signs
+
+        reasonList.innerHTML = "";
+
+        if (reasons.length === 0) {
+
+            const li = document.createElement("li");
+
+            li.textContent =
+                "No configured suspicious patterns were detected.";
+
+            reasonList.appendChild(li);
+
+        } else {
+
+            reasons.forEach(function(reason) {
+
+                const li = document.createElement("li");
+
+                li.textContent = reason;
+
+                reasonList.appendChild(li);
+
+            });
+
+        }
+
+        // Save history
+
+        saveHistory({
+
+            text: originalText,
+            source: sourceType,
+            score: factScore,
+            date: new Date().toLocaleString()
+
+        });
+
+    }
+
+    // ==================================
+    // 10. VERIFY BUTTON
+    // ==================================
+
+    verifyBtn.addEventListener("click", async function() {
+
+        let originalText = "";
+        let sourceType = "";
+
+        // Get selected input
+
+        if (activeTab === "textPanel") {
+
+            originalText = input.value.trim();
+            sourceType = "TEXT";
+
+            if (!originalText) {
+                alert("Please enter a news statement first!");
+                input.focus();
+                return;
+            }
+
+            if (originalText.length < 5) {
+                alert("Please enter at least 5 characters.");
+                return;
+            }
+
+        } else if (activeTab === "urlPanel") {
+
+            originalText = urlInput.value.trim();
+            sourceType = "URL";
+
+            if (!originalText) {
+                alert("Please enter a news article URL.");
+                urlInput.focus();
+                return;
+            }
+
+            if (!validateURL(originalText)) {
+                alert("Please enter a valid HTTP or HTTPS URL.");
+                urlInput.focus();
+                return;
+            }
+
+        } else if (activeTab === "imagePanel") {
+
+            if (!selectedImage) {
+                alert("Please upload a screenshot first.");
+                return;
+            }
+
+            sourceType = "SCREENSHOT";
+
+        }
+
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = "ANALYZING...";
+
+        score.textContent = "...";
+        scoreBar.style.width = "0%";
+
+        resultStatus.textContent = "Analyzing information...";
+        resultMessage.textContent = "Please wait...";
+
+        reasonList.innerHTML = "<li>Checking content...</li>";
+
+        try {
+
+            // Extract screenshot text
+
+            if (activeTab === "imagePanel") {
+
+                extractedText = await extractTextFromImage(
+                    selectedImage
+                );
+
+                if (!extractedText) {
+
+                    throw new Error(
+                        "No readable text found. Try a clearer screenshot."
+                    );
+
+                }
+
+                originalText = extractedText;
+
+            }
+
+            // Send the submitted text to the Spring Boot backend
+            const response = await fetch("/api/news/analyze", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    text: originalText
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error("Unable to save news in the KLINK database.");
+            }
+
+            const backendResult = await response.json();
+            console.log("Backend response:", backendResult);
+
+            // Run the existing warning-pattern analysis
+            analyzeContent(originalText,sourceType);
+
+            if (activeTab === "imagePanel") {
+
+                ocrStatus.textContent =
+                    "✓ Text extracted successfully from your screenshot.";
+
+            }
+
+        } catch(error) {
+
+            console.error("Verification error:",error);
+
+            resultStatus.textContent = "ANALYSIS NOT COMPLETED";
+
+            resultMessage.textContent = error.message ||
+                "Unable to complete the analysis. Please try again.";
+
+            reasonList.innerHTML =
+                "<li>Please check your input and try again.</li>";
+
+            score.textContent = "--%";
+
+            scoreBar.style.width = "0%";
+
+            if (activeTab === "imagePanel") {
+                ocrStatus.textContent = error.message;
+            }
+
+        } finally {
+
+            verifyBtn.disabled = false;
+
+            verifyBtn.textContent = "✦ VERIFY NEWS →";
+
+        }
+
+    });
+
+    // ==================================
+    // 11. CLEAR INPUT
+    // ==================================
+
+    clearBtn.addEventListener("click",function() {
+
+        input.value = "";
+        urlInput.value = "";
+
+        document.getElementById("charCount").textContent =
+            "0 / 5000";
+
+        imageInput.value = "";
+        imagePreview.src = "";
+
+        imagePreview.style.display = "none";
+        removeImageBtn.style.display = "none";
+
+        ocrStatus.style.display = "none";
+
+        selectedImage = null;
+        extractedText = "";
+
+        input.focus();
+
+    });
+
+    // ==================================
+    // 12. REFRESH HISTORY FROM MYSQL
+    // ==================================
+
+    function saveHistory(record) {
+        // The backend has already saved this record.
+        // Refresh the history shown on the page from MySQL.
+        displayHistory();
+    }
+
+    // ==================================
+    // 13. DISPLAY HISTORY FROM MYSQL
+    // ==================================
+
+    async function displayHistory() {
+
+        historyList.innerHTML =
+            '<div class="empty-history">Loading saved history...</div>';
+
+        try {
+
+            const response = await fetch("/api/news/history");
+
+            if (!response.ok) {
+                throw new Error("Unable to load saved history.");
+            }
+
+            const history = await response.json();
+
+            historyList.innerHTML = "";
+
+            if (!Array.isArray(history) || history.length === 0) {
+
+                const empty = document.createElement("div");
+                empty.className = "empty-history";
+                empty.textContent =
+                    "Your verification history will appear here.";
+
+                historyList.appendChild(empty);
+                return;
+            }
+
+            history.forEach(function(item) {
+
+                const card = document.createElement("div");
+                card.className = "history-item";
+
+                const details = document.createElement("div");
+
+                const statement = document.createElement("p");
+                const displayText = item.text || "";
+
+                statement.textContent =
+                    displayText.length > 100
+                    ? displayText.substring(0, 100) + "..."
+                    : displayText;
+
+                const date = document.createElement("small");
+                const formattedDate = item.createdAt
+                    ? new Date(item.createdAt).toLocaleString()
+                    : "Date unavailable";
+
+                date.textContent =
+                    "Record #" + item.id + " | " + formattedDate;
+
+                details.appendChild(statement);
+                details.appendChild(date);
+                card.appendChild(details);
+
+                historyList.appendChild(card);
+
+            });
+
+        } catch(error) {
+
+            console.error("History loading error:", error);
+
+            historyList.innerHTML =
+                '<div class="empty-history">Unable to load history. Please check that the KLINK backend is running and refresh the page.</div>';
+
+        }
+
+    }
+
+    
+    // ==================================
+    // 14. CLEAR HISTORY
+    // ==================================
+
+    document.getElementById("clearHistoryBtn")
+        .addEventListener("click", async function() {
+
+            const confirmDelete = confirm(
+                "Are you sure you want to delete all verification history?"
+            );
+
+            if (!confirmDelete) {
+                return;
+            }   
+
+            const clearButton = document.getElementById("clearHistoryBtn");
+
+            clearButton.disabled = true;
+            clearButton.textContent = "Deleting...";
+
+            try {
+
+                const response = await fetch("/api/news/history", {
+                    method: "DELETE"
+                });
+
+                if (!response.ok) {
+                    throw new Error("Unable to delete verification history.");
+                }
+
+                const result = await response.json();
+
+                alert(result.message);
+
+                // Refresh history from MySQL
+                await displayHistory();
+
+            } catch(error) {
+
+                console.error("Clear history error:", error);
+
+                alert(
+                    "Unable to clear history. Please check your backend."
+                );
+
+            } finally {
+
+                clearButton.disabled = false;
+                clearButton.textContent = "Clear History";
+
+            }
+
+        });
+
+
+    // ==================================
+    // 15. READ RESULT ALOUD
+    // ==================================
+
+    document.getElementById("speakBtn")
+        .addEventListener("click",function() {
+
+            if (!("speechSynthesis" in window)) {
+
+                alert("Voice reading is not supported in this browser.");
+
+                return;
+
+            }
+
+            const message =
+                resultStatus.textContent + ". " +
+                resultMessage.textContent;
+
+            window.speechSynthesis.cancel();
+
+            const speech = new SpeechSynthesisUtterance(message);
+
+            speech.lang = "en-US";
+
+            window.speechSynthesis.speak(speech);
+
+        });
+
+    // ==================================
+    // 16. INITIALIZE
+    // ==================================
+
+    displayHistory();
+
+});
+</script>
+
+</body>
+</html>
